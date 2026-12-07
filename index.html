@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Хоолны цэс</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #eb56ff 0%, #84ff5e 50%, #c21818 100%);
+      background-attachment: fixed;
+      padding: 40px 16px;
+      color: #3b2a25;
+    }
+
+    /* ---------- Гарчиг ---------- */
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 36px;
+    }
+
+    .header h1 {
+      font-size: 46px;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .header p {
+      margin-top: 8px;
+      font-size: 17px;
+    }
+
+    .section-title {
+      max-width: 1000px;
+      margin: 40px auto 18px;
+      color: white;
+      font-size: 30px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ---------- Хоолны картууд ---------- */
+    .grid {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 22px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 26px 16px 20px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.03);
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.3);
+    }
+
+    .card:active { transform: scale(0.97); }
+
+    .emoji {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .name {
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: #8a756d;
+      margin-bottom: 14px;
+      min-height: 32px;
+    }
+
+    .price {
+      display: inline-block;
+      background: linear-gradient(135deg, #ff9a56, #ff5e62);
+      color: white;
+      font-weight: 700;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 16px;
+    }
+
+    .footer {
+      max-width: 1000px;
+      margin: 36px auto 0;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 16px;
+    }
+
+    /* ---------- Сагс (баруун дээд булан) ---------- */
+    .cart-wrap {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 100;
+    }
+
+    .cart-btn {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      border: none;
+      border-radius: 50%;
+      background: white;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Сагс "үсрэх" анимаци */
+    .cart-btn.bump { animation: bump 0.35s; }
+
+    @keyframes bump {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    .cart-count {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 12px;
+      background: #c21818;
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 24px;
+      display: none;
+    }
+
+    .cart-panel {
+      display: none;
+      position: absolute;
+      top: 72px;
+      right: 0;
+      width: 330px;
+      max-width: calc(100vw - 32px);
+      max-height: 70vh;
+      overflow-y: auto;
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .cart-panel.open { display: block; }
+
+    .cart-panel h3 {
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    .cart-empty {
+      text-align: center;
+      color: #8a756d;
+      padding: 20px 0;
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0e6e2;
+    }
+
+    .ci-emoji { font-size: 30px; }
+
+    .ci-info { flex: 1; }
+
+    .ci-name { font-weight: 700; font-size: 15px; }
+
+    .ci-price { font-size: 13px; color: #8a756d; }
+
+    .qty {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty button {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: #f3e8e4;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 14px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .cart-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .cart-actions button {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-clear { background: #f3e8e4; color: #3b2a25; }
+
+    .btn-order {
+      background: linear-gradient(135deg, #ff9a56, #ff5e62);
+      color: white;
+    }
+
+    /* ---------- Сагс руу нисэх emoji ---------- */
+    .fly {
+      position: fixed;
+      z-index: 200;
+      font-size: 64px;
+      line-height: 1;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ---------- Баримт (баруун доод булан) ---------- */
+    /* Эхэндээ дэлгэцийн доор нуугдсан байна */
+    .receipt {
+      position: fixed;
+      bottom: 0;
+      right: 20px;
+      width: 300px;
+      max-width: calc(100vw - 40px);
+      max-height: 85vh;
+      overflow-y: auto;
+      z-index: 150;
+      background: #fffef8;
+      color: #222;
+      font-family: "Courier New", monospace;
+      padding: 20px 18px 24px;
+      border-radius: 6px 6px 0 0;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.4);
+
+      transform: translateY(105%);
+      /* steps() нь принтерээс "тасалдан" гарч байгаа мэт харагдуулна */
+      transition: transform 2.5s steps(25);
+    }
+
+    /* "show" класс нэмэгдэхэд дээшээ гарч ирнэ */
+    .receipt.show { transform: translateY(0); }
+
+    .r-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .r-small {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .r-line {
+      border-top: 2px dashed #999;
+      margin: 12px 0;
+    }
+
+    .r-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      margin: 5px 0;
+    }
+
+    .r-total {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .r-thanks {
+      text-align: center;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    .r-close {
+      display: block;
+      margin: 14px auto 0;
+      padding: 8px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #222;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Сагс -->
+  <div class="cart-wrap" id="cartWrap">
+    <button class="cart-btn" id="cartBtn" onclick="toggleCart()">
+      🛒
+      <span class="cart-count" id="cartCount">0</span>
+    </button>
+    <div class="cart-panel" id="cartPanel"></div>
+  </div>
+
+  <!-- Баримт -->
+  <div class="receipt" id="receipt"></div>
+
+  <div class="header">
+    <h1>🍽️ Манай хоолны цэс</h1>
+    <p>Дуртай хоолоо сонгон дарна уу</p>
+  </div>
+
+  <h2 class="section-title">🍴 Хоол</h2>
+  <div class="grid" id="menuGrid"></div>
+
+  <h2 class="section-title">🥤 Уух зүйлс</h2>
+  <div class="grid" id="drinkGrid"></div>
+
+  <div class="footer" id="info"></div>
+
+  <script>
+    // ===================== ӨГӨГДӨЛ =====================
+
+    // Хоолны жагсаалт
+    var foods = [
+      { emoji: "🍜", name: "Цуйван",      desc: "Гар хийцийн гурил, мах, хүнсний ногоо", price: 9000 },
+      { emoji: "🥟", name: "Бууз",        desc: "Уураар жигнэсэн халуун бууз",           price: 8000 },
+      { emoji: "🫓", name: "Хуушуур",     desc: "Шаржигнасан шарсан хуушуур",            price: 3500 },
+      { emoji: "🍲", name: "Банштай шөл", desc: "Шингэн, амттай уламжлалт шөл",          price: 7500 },
+      { emoji: "🍛", name: "Тал хавтгай", desc: "Будаа, мах, ногоотой хоол",             price: 6000 },
+      { emoji: "🍖", name: "Шарсан мах",  desc: "Ил гал дээр амталж шарсан мах",         price: 10000 },
+      { emoji: "🌭", name: "Hot dog",     desc: "Халуун ногоотой шарсан зайдас",         price: 7000 },
+      { emoji: "🍔", name: "Бургер",      desc: "Давхар махтай данагар бургер",          price: 7000 },
+      { emoji: "🍝", name: "Паста",       desc: "Италын хоолны жороор хийв",             price: 13000 },
+      { emoji: "🍢", name: "Шорлог",      desc: "Гал дээр шарж болгосон амтат шорлог",   price: 12000 }
+    ];
+
+    // Уух зүйлсийн жагсаалт
+    var drinks = [
+      { emoji: "🥛", name: "Сүүтэй цай", desc: "Уламжлалт давстай сүүтэй цай", price: 2000 },
+      { emoji: "☕", name: "Кофе",        desc: "Шинэхэн татсан халуун кофе",   price: 4500 },
+      { emoji: "🧃", name: "Жүүс",        desc: "Байгалийн жимсний шүүс",       price: 3500 },
+      { emoji: "🥤", name: "Кола",        desc: "Хөргөсөн хийжүүлсэн ундаа",    price: 2500 },
+      { emoji: "🍵", name: "Ногоон цай",  desc: "Дулаацуулах эрүүл цай",        price: 3000 },
+      { emoji: "🍶", name: "Айраг",       desc: "Уламжлалт морины сүүн айраг",  price: 5000 }
+    ];
+
+    // Сагс: хоосон жагсаалтаас эхэлнэ.
+    // Дотор нь { emoji, name, price, qty } гэсэн объектууд орно.
+    var cart = [];
+
+
+    // ===================== ЦЭСИЙГ ЗУРАХ =====================
+
+    function renderMenu(list, listName, gridId) {
+      var grid = document.getElementById(gridId);
+      var html = "";
+
+      for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        html += '<div class="card" onclick="addToCart(\'' + listName + '\', ' + i + ', this)">' +
+                  '<span class="emoji">' + item.emoji + '</span>' +
+                  '<div class="name">' + item.name + '</div>' +
+                  '<div class="desc">' + item.desc + '</div>' +
+                  '<span class="price">' + item.price + '₮</span>' +
+                '</div>';
+      }
+
+      grid.innerHTML = html;
+    }
+
+
+    // ===================== САГС =====================
+
+    // Карт дээр дарахад ажиллана
+    function addToCart(listName, index, card) {
+      var list = foods;
+      if (listName == "drinks") {
+        list = drinks;
+      }
+      var item = list[index];
+
+      // Эхлээд emoji нисэж, сагсанд очсон хойно сагсанд нэмнэ
+      flyToCart(card, function () {
+        addItemToCart(item);
+        renderCart();
+        bumpCart();
+      });
+    }
+
+    // Сагсанд нэмэх: хэрвээ байгаа бол тоог нэмнэ, үгүй бол шинээр оруулна
+    function addItemToCart(item) {
+      for (var i = 0; i < cart.length; i++) {
+        if (cart[i].name == item.name) {
+          cart[i].qty = cart[i].qty + 1;
+          return;
+        }
+      }
+      cart.push({ emoji: item.emoji, name: item.name, price: item.price, qty: 1 });
+    }
+
+    // + / - товч
+    function changeQty(index, change) {
+      cart[index].qty = cart[index].qty + change;
+
+      // Тоо 0 болбол сагснаас хасна
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function getTotal() {
+      var total = 0;
+      for (var i = 0; i < cart.length; i++) {
+        total = total + cart[i].price * cart[i].qty;
+      }
+      return total;
+    }
+
+    function getTotalCount() {
+      var count = 0;
+      for (var i = 0; i < cart.length; i++) {
+        count = count + cart[i].qty;
+      }
+      return count;
+    }
+
+    function toggleCart() {
+      document.getElementById("cartPanel").classList.toggle("open");
+    }
+
+    // Сагс "үсрэх" анимаци
+    function bumpCart() {
+      var btn = document.getElementById("cartBtn");
+      btn.classList.remove("bump");
+      void btn.offsetWidth; // анимацийг дахин эхлүүлэхэд хэрэгтэй
+      btn.classList.add("bump");
+    }
+
+    // Сагсны цонхыг дахин зурна
+    function renderCart() {
+      var panel = document.getElementById("cartPanel");
+      var badge = document.getElementById("cartCount");
+      var count = getTotalCount();
+
+      // Улаан тоон тэмдэг
+      badge.textContent = count;
+      if (count > 0) {
+        badge.style.display = "block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      var html = "<h3>🛒 Таны сагс</h3>";
+
+      if (count == 0) {
+        html += '<div class="cart-empty">Сагс хоосон байна</div>';
+      } else {
+        for (var i = 0; i < cart.length; i++) {
+          var item = cart[i];
+          html += '<div class="cart-item">' +
+                    '<span class="ci-emoji">' + item.emoji + '</span>' +
+                    '<div class="ci-info">' +
+                      '<div class="ci-name">' + item.name + '</div>' +
+                      '<div class="ci-price">' + (item.price * item.qty) + '₮</div>' +
+                    '</div>' +
+                    '<div class="qty">' +
+                      '<button onclick="changeQty(' + i + ', -1)">−</button>' +
+                      '<span>' + item.qty + '</span>' +
+                      '<button onclick="changeQty(' + i + ', 1)">+</button>' +
+                    '</div>' +
+                  '</div>';
+        }
+
+        html += '<div class="cart-total"><span>Нийт:</span><span>' + getTotal() + '₮</span></div>' +
+                '<div class="cart-actions">' +
+                  '<button class="btn-clear" onclick="clearCart()">Цэвэрлэх</button>' +
+                  '<button class="btn-order" onclick="checkout()">Захиалах</button>' +
+                '</div>';
+      }
+
+      panel.innerHTML = html;
+    }
+
+
+    // ===================== САГС РУУ НИСЭХ EMOJI =====================
+
+    function flyToCart(card, afterFly) {
+      var emojiEl = card.querySelector(".emoji");
+      var cartBtn = document.getElementById("cartBtn");
+
+      // Эхлэх болон очих цэгийн байрлал
+      var from = emojiEl.getBoundingClientRect();
+      var to = cartBtn.getBoundingClientRect();
+
+      var startX = from.left + from.width / 2;
+      var startY = from.top + from.height / 2;
+      var endX = to.left + to.width / 2;
+      var endY = to.top + to.height / 2;
+
+      // Нисэх emoji-г шинээр үүсгээд картны emoji дээр тавина
+      var fly = document.createElement("div");
+      fly.className = "fly";
+      fly.textContent = emojiEl.textContent;
+      fly.style.left = startX + "px";
+      fly.style.top = startY + "px";
+      document.body.appendChild(fly);
+
+      // Жаахан хүлээгээд сагсны байрлал руу шилжүүлнэ (transition нь нислэгийг хийнэ)
+      setTimeout(function () {
+        fly.style.transition = "all 0.7s ease-in";
+        fly.style.left = endX + "px";
+        fly.style.top = endY + "px";
+        fly.style.fontSize = "20px";
+        fly.style.opacity = "0.6";
+      }, 20);
+
+      // Нисж дууссаны дараа emoji-г устгаад дараагийн үйлдлийг хийнэ
+      setTimeout(function () {
+        fly.remove();
+        afterFly();
+      }, 750);
+    }
+
+
+    // ===================== БАРИМТ =====================
+
+    // "Захиалах" товч дарахад ажиллана
+    function checkout() {
+      if (cart.length == 0) {
+        return;
+      }
+
+      // Баримтын HTML-г бэлтгэнэ
+      var date = new Date();
+      var receiptNumber = Math.floor(Math.random() * 90000) + 10000;
+
+      var html = '<div class="r-title">🧾 БАРИМТ</div>' +
+                 '<div class="r-small">Манай хоолны газар</div>' +
+                 '<div class="r-small">' + date.toLocaleString() + '</div>' +
+                 '<div class="r-small">№ ' + receiptNumber + '</div>' +
+                 '<div class="r-line"></div>';
+
+      for (var i = 0; i < cart.length; i++) {
+        var item = cart[i];
+        html += '<div class="r-row">' +
+                  '<span>' + item.name + ' x' + item.qty + '</span>' +
+                  '<span>' + (item.price * item.qty) + '₮</span>' +
+                '</div>';
+      }
+
+      html += '<div class="r-line"></div>' +
+              '<div class="r-row r-total"><span>НИЙТ</span><span>' + getTotal() + '₮</span></div>' +
+              '<div class="r-line"></div>' +
+              '<div class="r-thanks">Баярлалаа! 😊<br>Дахин ирээрэй</div>' +
+              '<button class="r-close" onclick="closeReceipt()">Хаах</button>';
+
+      var receipt = document.getElementById("receipt");
+      receipt.innerHTML = html;
+
+      // Өмнөх баримт харагдаж байсан бол эхлээд шууд нууж, дараа нь дахин "хэвлэнэ"
+      receipt.style.transition = "none";
+      receipt.classList.remove("show");
+      void receipt.offsetWidth;
+      receipt.style.transition = "";
+      receipt.classList.add("show"); // доороос дээш гарч ирнэ
+
+      // Сагсыг хоослоод цонхыг хаана
+      clearCart();
+      document.getElementById("cartPanel").classList.remove("open");
+    }
+
+    function closeReceipt() {
+      document.getElementById("receipt").classList.remove("show");
+    }
+
+
+    // ===================== БУСАД =====================
+
+    // Хамгийн үнэтэй зүйлийн нэрийг олно
+    function findMostExpensive(list) {
+      var maxIndex = 0;
+      for (var i = 1; i < list.length; i++) {
+        if (list[i].price > list[maxIndex].price) {
+          maxIndex = i;
+        }
+      }
+      return list[maxIndex].name;
+    }
+
+    // Сагсны цонхон дотор дарахад цонх хаагдахгүй байлгана
+    document.getElementById("cartWrap").addEventListener("click", function (e) {
+      e.stopPropagation();
+    });
+
+    // Сагсны гадна дарвал цонх хаагдана
+    document.addEventListener("click", function () {
+      document.getElementById("cartPanel").classList.remove("open");
+    });
+
+
+    // ===================== ЭХЛҮҮЛЭХ =====================
+
+    renderMenu(foods,  "foods",  "menuGrid");
+    renderMenu(drinks, "drinks", "drinkGrid");
+    renderCart();
+
+    document.getElementById("info").textContent =
+      "Нийт " + foods.length + " хоол, " + drinks.length + " ундаа  |  " +
+      "Хамгийн үнэтэй хоол: " + findMostExpensive(foods);
+  </script>
+
+</body>
+</html>
